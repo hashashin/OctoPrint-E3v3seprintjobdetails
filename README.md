@@ -1,6 +1,18 @@
 # OctoPrint-E3v3seprintjobdetails
 
 
+
+> [!CAUTION]
+>
+> **Important:** This Plugin has been deprecated and has NO SUPPORT FOR OCTOPRINT 2.0
+> You may try the Latest Plugin https://github.com/navaismo/Octoprint-LCD_E3V3SE/releases/tag/v0.1.1  but it needs different Marlin version.
+>
+> Follow the UserGuide -> https://navaismo.github.io/Marlin_bugfix_2.1_E3V3SE/?mode=only
+>
+
+
+<br>
+
 <div align="center">
 
 <a href=""><img src="https://i.imgur.com/HrwsfDM.jpeg" align="center" height="776" width="640"  ></a>
