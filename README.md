@@ -4,7 +4,11 @@
 
 > [!CAUTION]
 >
-> **Important:** This Plugin has been deprecated and has NO SUPPORT FOR OCTOPRINT 2.0
+> **Important:** This Plugin has been deprecated upstream.
+> This branch adapts it to **OctoPrint 2.0.0** (still compatible with OctoPrint 1.10+): new preprocessor hook
+> signature, `pyproject.toml` packaging instead of the deprecated `octoprint_setuptools`, logs in OctoPrint's
+> configured logs folder and settings page without external CDNs (uses the bundled Font Awesome 6).
+>
 > You may try the Latest Plugin https://github.com/navaismo/Octoprint-LCD_E3V3SE/releases/tag/v0.1.1  but it needs different Marlin version.
 >
 > Follow the UserGuide -> https://navaismo.github.io/Marlin_bugfix_2.1_E3V3SE/?mode=only

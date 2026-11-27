@@ -17,7 +17,6 @@ import octoprint.filemanager.util
 
 
 class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
-                                  octoprint.filemanager.util.LineProcessorStream,
                                   octoprint.plugin.EventHandlerPlugin,
                                   octoprint.plugin.ProgressPlugin,
                                   octoprint.plugin.SettingsPlugin,
@@ -70,15 +69,25 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
             return True    
         
         def configure_logger(self):
-            # Get the base path for logs from the settings
-            log_base_path = os.path.expanduser("~/.octoprint/logs")
-            
+            # Use OctoPrint's configured logs folder (works with custom basedirs, e.g. OctoPi/OctoPrint 2.0)
+            try:
+                log_base_path = self._settings.global_get_basefolder("logs")
+            except Exception:
+                log_base_path = os.path.expanduser("~/.octoprint/logs")
+
             # Create the directory if it doesn't exist
             if not os.path.exists(log_base_path):
                 os.makedirs(log_base_path, exist_ok=True)
                 os.chmod(log_base_path, 0o775)
-            
+
             log_file_path = os.path.join(log_base_path, "E3v3seprintjobdetails.log")
+
+            # Avoid stacking duplicated handlers if the plugin gets reloaded
+            for existing in list(self._plugin_logger.handlers):
+                if getattr(existing, "baseFilename", None) == os.path.abspath(log_file_path):
+                    self._plugin_logger.removeHandler(existing)
+                    existing.close()
+
             handler = CleaningTimedRotatingFileHandler(log_file_path, when="D", backupCount=3)
             handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s: %(message)s"))
             self._plugin_logger.addHandler(handler)
@@ -174,7 +183,9 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
             
 
         # preprocess the file to get details.
-        def file_preprocessor(self, path, file_object, links, printer_profile, allow_overwrite, *args, **kwargs):
+        # OctoPrint 2.0 calls this hook as hook(path, file_object, printer_profile=..., allow_overwrite=...)
+        # (no "links" argument anymore), OctoPrint 1.x passed links=... as well. Keep both working.
+        def file_preprocessor(self, path, file_object, links=None, printer_profile=None, allow_overwrite=False, *args, **kwargs):
             """Intercept file uploads and process them before allowing selection or printing."""
             self._plugin_logger.info(f">>>>>> E3v3seprintjobdetailsPlugin PreProcessing file: {file_object}")
             self._plugin_logger.info(f">>>>>> E3v3seprintjobdetailsPlugin PreProcessing path: {path}")
@@ -186,7 +197,10 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
              
             # Read the file content from the stream
             file_stream = file_object.stream()
-            file_content = file_stream.read().decode('utf-8')
+            try:
+                file_content = file_stream.read().decode('utf-8', errors='replace')
+            finally:
+                file_stream.close()
             
             # obtain the data from stream
             total_layers = self.find_total_layers_from_content(file_content)

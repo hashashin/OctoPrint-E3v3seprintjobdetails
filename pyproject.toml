@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-E3V3SEPrintJobDetails"
+version = "0.0.3.0"
+description = "Plugin to send Print Job details to the LCD of the E3V3SE, requires modified firmware for it."
+readme = "README.md"
+authors = [{ name = "navaismo", email = "navaismo@gmail.com" }]
+license = { text = "AGPLv3" }
+requires-python = ">=3.9,<4"
+dependencies = [
+    "OctoPrint>=1.10.0",
+    "Pillow>=9.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/navaismo/OctoPrint-E3v3seprintjobdetails"
+
+# Same identifier as before, so existing settings (plugins.E3V3SEPrintJobDetails.*) are kept
+[project.entry-points."octoprint.plugin"]
+E3V3SEPrintJobDetails = "octoprint_E3V3SEPrintJobDetails"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["octoprint_E3V3SEPrintJobDetails", "octoprint_E3V3SEPrintJobDetails.*"]
+
+[tool.setuptools.package-data]
+octoprint_E3V3SEPrintJobDetails = ["plugin.yaml", "templates/*", "static/**/*", "translations/**/*"]

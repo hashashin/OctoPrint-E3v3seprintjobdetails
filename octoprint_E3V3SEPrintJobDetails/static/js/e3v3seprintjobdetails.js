@@ -266,7 +266,7 @@ $(function () {
                 type: "POST",
                 dataType: "json",
                 contentType: "application/json; charset=UTF-8",
-                data: JSON.stringify({ command: "M83\nG1 E15 F150\nM84" })
+                data: JSON.stringify({ commands: ["M83", "G1 E15 F150", "M84"] })
             }).fail(function (jqXHR, textStatus, errorThrown) {
                 console.error("Purge filament failed:", errorThrown);
             });
@@ -293,6 +293,11 @@ $(function () {
             } else if (data.type === "close_purge_popup") {
                 closePurgePopup();
             }
+        };
+
+        // Init the tooltips of the settings template once it is bound
+        self.onAfterBinding = function () {
+            $("#settings_plugin_E3V3SEPrintJobDetails [data-toggle='tooltip']").tooltip();
         };
 
         console.log("E3v3seprintjobdetailsViewModel initialized");

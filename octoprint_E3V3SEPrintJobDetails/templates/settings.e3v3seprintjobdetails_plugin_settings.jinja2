@@ -1,8 +1,4 @@
-<!-- Bootstrap CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-<!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> -->
-
+<!-- Icons: OctoPrint 2.0 already ships Font Awesome 6, no external CDN needed -->
 
 <style>
     /* General container styling */
@@ -242,7 +238,7 @@
 
         <br><br>
         <p>Select whether to Override M25 Pause GCODE with the Octoprint Pause Script:</p>
-        <div class="switch-container m73-slider
+        <div class="switch-container m73-slider">
             <label class="control-label">Use M25 Command</label>
             <label class="switch">
                 <input type="checkbox" id="override_m25_pause"
@@ -256,7 +252,7 @@
 
         <br><br>
         <p>Select whether enable or not the Purge Filament Option on Pause:</p>
-        <div class="switch-container m73-slider
+        <div class="switch-container m73-slider">
             <label class="control-label">Disable</label>
             <label class="switch">
                 <input type="checkbox" id="enable_purge_filament"
@@ -284,7 +280,7 @@
                     data-bind="checked: settings.plugins.E3V3SEPrintJobDetails.progress_type" />
                 <label for="time_progress" data-toggle="tooltip" data-placement="right"
                     title="If Selected The plugin will render the progress based on the Time reported by the system. It only affects LCD screen">
-                    <i class="bi bi-clock"></i>
+                    <i class="fas fa-clock"></i>
                     Time Progress
                 </label>
             </div>
@@ -293,7 +289,7 @@
                     data-bind="checked: settings.plugins.E3V3SEPrintJobDetails.progress_type" />
                 <label for="layer_progress" data-toggle="tooltip" data-placement="right"
                     title="If Selected, The plugin will render the progress based on the Layer progress. It only affects LCD screen">
-                    <i class="bi bi-stack"></i>
+                    <i class="fas fa-layer-group"></i>
                     Layer Progress
                 </label>
             </div>
@@ -302,7 +298,7 @@
                     data-bind="checked: settings.plugins.E3V3SEPrintJobDetails.progress_type" />
                 <label for="m73_progress" data-toggle="tooltip" data-placement="right"
                     title="If Selected, progress will be based on M73 G-code commands. Your slicer must be configured to report M73 commands otherwise there will be no update in the LCD screen">
-                    <i class="bi bi-file-code-fill"></i>
+                    <i class="fas fa-file-code"></i>
                     M73 Progress
                 </label>
             </div>
@@ -310,9 +306,3 @@
 
     </div>
 </div>
-<script src="{{ url_for("static", filename="js/lib/jquery/jquery.min.js") }}"></script>
-<script>
-    $(document).ready(function () {
-        $('[data-toggle="tooltip"]').tooltip();
-    });
-</script>
