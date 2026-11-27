@@ -60,6 +60,9 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
             self.chunk_index = 0
             self.txLine = None
             self.nextLineAck = False
+            self.file_origin = None
+            self.last_selected_path = None
+            self.last_selected_time = 0.0
             # Initialize custom logger
             self._plugin_logger = logging.getLogger("octoprint.plugins.E3v3seprintjobdetails")
 
@@ -166,7 +169,15 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
         # load metadata file                             
         def load_metadata_from_json(self, filename):
             metadata_path = self.metadata_dir + f"/{filename}.json"
-            
+
+            # Files uploaded before the plugin was installed (or while the preprocessor failed)
+            # have no metadata yet: build it now from the G-code stored in OctoPrint.
+            if not os.path.exists(metadata_path):
+                self._plugin_logger.info(f"No metadata for {filename}, generating it from the stored G-code")
+                metadata = self.generate_metadata_from_storage(filename)
+                if metadata is not None:
+                    return metadata
+
             try:
                 with open(metadata_path, "r") as metadata_file:
                     metadata = json.load(metadata_file)
@@ -201,7 +212,17 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
                 file_content = file_stream.read().decode('utf-8', errors='replace')
             finally:
                 file_stream.close()
-            
+
+            self.build_and_save_metadata(file_name, path, file_content)
+
+            self._plugin_logger.info(f">>>>>> E3v3seprintjobdetailsPlugin PreProcessing Parsing complete for {file_name}")
+
+            # Return the processed file without modifications
+            return file_object
+
+
+        # Build the metadata from a G-code content and store it as JSON
+        def build_and_save_metadata(self, file_name, path, file_content):
             # obtain the data from stream
             total_layers = self.find_total_layers_from_content(file_content)
             b64_thumb = self.extract_thumbnail_from_content(file_content)
@@ -231,12 +252,26 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
                 self._plugin_logger.error(f"{self.get_current_function_name()}: Error writing metadata for {path}: {e}")
                 my_err = f"Error Ocurred! \n \n {e}.\n Try uploading the file again"
                 self._plugin_manager.send_plugin_message(self._identifier, {"type":"error_popup", "message":my_err})
-                
-                        
-            self._plugin_logger.info(f">>>>>> E3v3seprintjobdetailsPlugin PreProcessing Parsing complete for {file_name}")
-            
-            # Return the processed file without modifications
-            return file_object 
+
+            return metadata
+
+
+        # Generate the metadata of an already stored file (uploaded before the plugin, or with a failed preprocessor)
+        def generate_metadata_from_storage(self, file_name):
+            origin = self.file_origin or "local"
+            path = self.file_path or file_name
+            if origin != "local":
+                self._plugin_logger.warning(f"Cannot generate metadata for {path}: origin {origin} is not local storage")
+                return None
+            try:
+                disk_path = self._file_manager.path_on_disk("local", path)
+                with open(disk_path, "rb") as gcode_file:
+                    file_content = gcode_file.read().decode("utf-8", errors="replace")
+                self._plugin_logger.info(f"Generating metadata from {disk_path}")
+                return self.build_and_save_metadata(file_name, path, file_content)
+            except Exception as e:
+                self._plugin_logger.error(f"{self.get_current_function_name()}: Could not generate metadata for {path}: {e}")
+                return None
         
         
         
@@ -276,6 +311,14 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
             if event == "FileSelected":  # If file selected gather all data
                 if self._settings.get(["enable_o9000_commands"]):
                     try:
+                        # OctoPrint 2.0 fires FileSelected twice for the same selection, process it only once
+                        now = time.time()
+                        if payload.get("path") == self.last_selected_path and now - self.last_selected_time < 5:
+                            self._plugin_logger.info(f"Duplicated FileSelected for {payload.get('path')}, ignoring")
+                            return
+                        self.last_selected_path = payload.get("path")
+                        self.last_selected_time = now
+
                         # If Preview is disabled, we need to send the default thumbnail
                         if self._settings.get(["enable_gcode_preview"]):
                             self._plugin_logger.info("Sending command to render Gcode thumbnail")
@@ -286,6 +329,7 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
                                                 
                         self.file_name = payload.get("name")
                         self.file_path = payload.get("path")
+                        self.file_origin = payload.get("origin", "local")
                         
                         if self.sent_imagemap:
                             self.sent_imagemap = False
@@ -300,6 +344,7 @@ class E3v3seprintjobdetailsPlugin(octoprint.plugin.StartupPlugin,
                             self._plugin_manager.send_plugin_message(self._identifier, {"type":"popup", "message":"Rendering Data in the LCD. Please Wait..."})
                             # Start a thread to get the metadata
                             threading.Thread(target=self.get_print_metadata(self.file_name), daemon=True).start() # Get the metadata
+                            self.last_selected_time = time.time() # dedupe window counts from the end of the processing
                             
                             # If Gcode preview is disabled, close the popup
                             if not self._settings.get(["enable_gcode_preview"]): 
